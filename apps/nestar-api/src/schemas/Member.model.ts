@@ -73,7 +73,7 @@ const MemberSchema = new Schema(
 
 		memberFollowings: {
 			type: Number,
-			defallt: 0,
+			default: 0,
 		},
 
 		memberPoints: {

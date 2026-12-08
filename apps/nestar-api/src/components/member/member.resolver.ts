@@ -24,7 +24,7 @@ export class MemberResolver {
 	}
 
 	@Query(() => String)
-	public async getmember(): Promise<string> {
+	public async getMember(): Promise<string> {
 		console.log('Query: getmember');
 		return this.memberService.getmember();
 	}
