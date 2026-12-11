@@ -11,18 +11,17 @@ export class LoggingInterceptor implements NestInterceptor {
 		const recordTime = Date.now();
 		const requestType = context.getType<GqlContextType>();
 
-		/* (1) Print Request */
 		if (requestType === 'http') {
-			const req = context.switchToHttp().getRequest();
-			this.logger.log(`${req.method} ${req.originalUrl} ${this.stringify(req.body)}`, 'REQUEST');
+			// Develop if needed!
 		} else if (requestType === 'graphql') {
+			/* 1. Print Request */
 			const gqlContext = GqlExecutionContext.create(context);
 			this.logger.log(`${this.stringify(gqlContext.getContext().req.body)}`, 'REQUEST');
 		}
 
-		/* (2) Errors handing via GraphQL */
+		/* 2. Error handling via GraphQL */
 
-		/* (3) No Errors, giving Response below */
+		/* 3. No Errors, giving Response below*/
 		return next.handle().pipe(
 			tap((context) => {
 				const responseTime = Date.now() - recordTime;

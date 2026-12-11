@@ -22,7 +22,7 @@ import { T } from './libs/types/common';
 					message:
 						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
 					extensions: {
-						code: error?.extensions?.code, // extensions ichiga joylashtirmasa postmanda code ni qaytarmadi faqat messageni qayatardi
+						code: error?.extensions?.code, // extensions ichiga joylashtirmasa postmanda code ni qaytarmadi faqat messageni qaytardi
 					},
 				};
 				console.log('GRAPHQL GLOBAL ERR:', grapghQLFormattedError);
