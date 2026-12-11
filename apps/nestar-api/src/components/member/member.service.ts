@@ -11,14 +11,16 @@ export class MemberService {
 	constructor(@InjectModel('Member') private readonly memberModel: Model<Member>) {}
 
 	public async signup(input: MemberInput): Promise<Member> {
-		//TODO: Hash Password
+		// hash password
+
 		try {
 			const result = await this.memberModel.create(input);
-			// TODO: Authentication via Token
+			//TODO: Auth & Token
+
 			return result;
 		} catch (err) {
-			console.log('Error, Service model:', err);
-			throw new BadRequestException(err);
+			console.log('Error, Signup', err instanceof Error ? err.message : err);
+			throw new BadRequestException(Message.USED_MEMBER_NICK_OR_PHONE);
 		}
 	}
 
