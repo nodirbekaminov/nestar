@@ -3,7 +3,10 @@
 	"compilerOptions": {
 		"declaration": false,
 		"rootDir": "../..",
-		"outDir": "../../dist/apps/nestar-api"
+		"outDir": "../../dist/apps/nestar-api",
+		"paths": {
+			"apps/*": ["../../apps/*"]
+		}
 	},
 	"include": ["src/**/*"],
 	"exclude": ["node_modules", "dist", "test", "**/*spec.ts"]
