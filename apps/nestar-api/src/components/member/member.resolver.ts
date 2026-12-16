@@ -8,6 +8,8 @@ import { AuthMember } from '../auth/decorators/authMember.decorator';
 import { MemberType } from '../../libs/enums/member.enum';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
+import { MemberUpdate } from '../../libs/dto/member/member.update';
+import type { ObjectId } from 'mongoose';
 
 @Resolver()
 export class MemberResolver {
@@ -16,21 +18,13 @@ export class MemberResolver {
 	@Mutation(() => Member)
 	public async signup(@Args('input') input: MemberInput): Promise<Member> {
 		console.log('Mutation: signup');
-		return this.memberService.signup(input);
+		return await this.memberService.signup(input);
 	}
 
 	@Mutation(() => Member)
 	public async login(@Args('input') input: LoginInput): Promise<Member> {
 		console.log('Mutation: login');
-		return this.memberService.login(input);
-	}
-
-	// Authinticated
-	@UseGuards(AuthGuard)
-	@Mutation(() => String)
-	public async updateMember(@AuthMember('_id') memeberId: string): Promise<string> {
-		console.log('Mutation: updateMember');
-		return this.memberService.updateMember();
+		return await this.memberService.login(input);
 	}
 
 	@UseGuards(AuthGuard)
@@ -49,10 +43,22 @@ export class MemberResolver {
 		return `Hi ${authMember.memberNick} , you are ${authMember.memberType} (memberId: ${authMember._id})`;
 	}
 
+	// Authinticated
+	@UseGuards(AuthGuard)
+	@Mutation(() => Member)
+	public async updateMember(
+		@Args('input') input: MemberUpdate,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Member> {
+		console.log('Mutation: updateMember');
+		delete input._id;
+		return await this.memberService.updateMember(memberId, input);
+	}
+
 	@Query(() => String)
 	public async getMember(): Promise<string> {
 		console.log('Query: getmember');
-		return this.memberService.getmember();
+		return await this.memberService.getmember();
 	}
 
 	/* ADMIN */
@@ -63,13 +69,13 @@ export class MemberResolver {
 	@Mutation(() => String)
 	public async getAllMembersByAdmin(@AuthMember() authMember: Member): Promise<string> {
 		console.log('authMember.memberType:', authMember.memberType);
-		return this.memberService.getAllMembersByAdmin();
+		return await this.memberService.getAllMembersByAdmin();
 	}
 
 	// Authorization: ADMIN
 	@Mutation(() => String)
 	public async updateMemberByAdmin(): Promise<string> {
 		console.log('Mutation: updateMemberByAdmin');
-		return this.memberService.updateMemberByAdmin();
+		return await this.memberService.updateMemberByAdmin();
 	}
 }
