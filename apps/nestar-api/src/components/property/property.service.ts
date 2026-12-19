@@ -2,7 +2,12 @@ import { BadRequestException, Injectable, InternalServerErrorException } from '@
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, ObjectId } from 'mongoose';
 import { Properties, Property } from '../../libs/dto/property/property';
-import { AgentPropertiesInquiry, PropertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input';
+import {
+	AgentPropertiesInquiry,
+	AllPropertiesInquiry,
+	PropertiesInquiry,
+	PropertyInput,
+} from '../../libs/dto/property/property.input';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { MemberService } from '../member/member.service';
 import { PropertyStatus } from '../../libs/enums/property.enum';
@@ -71,8 +76,8 @@ export class PropertyService {
 		};
 
 		if (propertyStatus === PropertyStatus.SOLD)
-			soldAt = moment().toDate(); // sotilgan vaqti
-		else if (propertyStatus === PropertyStatus.DELETE) deletedAt = moment().toDate(); // uchirilgan vaqti
+			input.soldAt = moment().toDate(); // sotilgan vaqti
+		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate(); // o'chrilgan vaqti
 
 		const result = await this.propertyModel
 			.findOneAndUpdate(search, input, {
@@ -83,7 +88,7 @@ export class PropertyService {
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
 		// Agar Status uzgarsa sotilsa yoki uchirilsa propertyni 1 taga kamaytirib quyyabmiz!
-		if (soldAt || deletedAt) {
+		if (input.soldAt || input.deletedAt) {
 			await this.memberService.memberStatsEditor({
 				_id: memberId,
 				targetKey: 'memberProperties',
@@ -191,6 +196,46 @@ export class PropertyService {
 							{ $limit: input.limit },
 							lookupMember,
 							{ $unwind: '$memberData' },
+						],
+						metaCounter: [{ $count: 'total' }],
+					},
+				},
+			])
+			.exec();
+
+		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+		return result[0];
+	}
+
+	/** ADMIN **/
+
+	// DEFINE
+	public async getAllPropertiesByAdmin(input: AllPropertiesInquiry): Promise<Properties> {
+		const { propertyStatus, propertyLocationList } = input.search; // distruction
+
+		const match: T = {};
+		const sort: T = {
+			[input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC,
+			// Kitirilmagan ma'lumotlar bulsa default qiymatlarini kursatadi!
+		};
+
+		// matchni ichidagi propertyStatus qaysi statusdkelganligini olad!
+		if (propertyStatus) match.propertyStatus = propertyStatus;
+		// Kurstailgan array ichidagi locationni  oladi!
+		if (propertyLocationList) match.propertyLocation = { $in: propertyLocationList };
+
+		const result = await this.propertyModel
+			.aggregate([
+				{ $match: match },
+				{ $sort: sort },
+				{
+					$facet: {
+						list: [
+							{ $skip: (input.page - 1) * input.limit },
+							{ $limit: input.limit }, // [property1], [property2]
+							lookupMember, // [memberData]
+							{ $unwind: '$memberData' }, // arrayni tushirib qoldirib uni ichidagi memberData qiymatiga tenglab beradi!
 						],
 						metaCounter: [{ $count: 'total' }],
 					},
