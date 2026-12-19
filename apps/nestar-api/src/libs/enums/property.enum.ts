@@ -11,7 +11,6 @@ registerEnumType(PropertyType, {
 });
 
 export enum PropertyStatus {
-	HOLD = 'HOLD',
 	ACTIVE = 'ACTIVE',
 	SOLD = 'SOLD',
 	DELETE = 'DELETE',
@@ -22,15 +21,19 @@ registerEnumType(PropertyStatus, {
 });
 
 export enum PropertyLocation {
-	SEOUL = 'SEOUL',
-	BUSAN = 'BUSAN',
-	INCHEON = 'INCHEON',
-	DAEGU = 'DAEGU',
-	GYEONGJU = 'GYEONGJU',
-	GWANGJU = 'GWANGJU',
-	CHONJU = 'CHONJU',
-	DAEJON = 'DAEJON',
-	JEJU = 'JEJU',
+	TASHKENT = 'TASHKENT',
+	SAMARKAND = 'SAMARKAND',
+	BUKHARA = 'BUKHARA',
+	ANDIJAN = 'ANDIJAN',
+	NAMANGAN = 'NAMANGAN',
+	FERGANA = 'FERGANA',
+	NAVOI = 'NAVOI',
+	JIZZAKH = 'JIZZAKH',
+	GULISTAN = 'GULISTAN',
+	KARSHI = 'KARSHI',
+	TERMEZ = 'TERMEZ',
+	URGENCH = 'URGENCH',
+	NUKUS = 'NUKUS',
 }
 
 registerEnumType(PropertyLocation, {
