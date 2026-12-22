@@ -58,6 +58,8 @@ export class PropertyService {
 			//meLiked
 		}
 
+		// Agentning memberViews statistikasi oshmasligi uchun null uzatamiz.
+		// Faqat propertyViews oshishi kerak.
 		targetProperty.memberData = await this.memberService.getMember(null, targetProperty.memberId);
 		return targetProperty;
 	}
@@ -119,7 +121,7 @@ export class PropertyService {
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
 							// meLiked
-							lookupMember,
+							lookupMember, // Har bir propertyga user ma’lumotlarini array shaklida qo‘shadi
 							{ $unwind: '$memberData' }, // [memberData] => memberData
 						],
 						metaCounter: [{ $count: 'total' }],
@@ -157,7 +159,7 @@ export class PropertyService {
 
 		// startingdan katta yoki teng endprice dan esa kichik yoki teng digan ma'noda keladi!
 		if (pricesRange) match.propertyPrice = { $gte: pricesRange.start, $lte: pricesRange.end };
-		if (periodsRange) match.createdAt = { $gte: periodsRange.start, $lte: periodsRange.end };
+		if (periodsRange) match.createdAt = { $gte: periodsRange.start, $lte: periodsRange.end }; // e'lon yaratolgan vaqt orasi!
 		if (squaresRange) match.propertySquare = { $gte: squaresRange.start, $lte: squaresRange.end };
 
 		// Regular expression orqali searching qilyapmiz va regex dan foydalanyapmiz!
@@ -217,12 +219,12 @@ export class PropertyService {
 		const match: T = {};
 		const sort: T = {
 			[input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC,
-			// Kitirilmagan ma'lumotlar bulsa default qiymatlarini kursatadi!
+			// Kiritilmagan ma'lumotlar bulsa default qiymatlarini kursatadi!
 		};
 
-		// matchni ichidagi propertyStatus qaysi statusdkelganligini olad!
+		// matchni ichidagi propertyStatus qaysi statusda kelganligini oladi!
 		if (propertyStatus) match.propertyStatus = propertyStatus;
-		// Kurstailgan array ichidagi locationni  oladi!
+		// Kurstilgan array ichidagi locationni  oladi!
 		if (propertyLocationList) match.propertyLocation = { $in: propertyLocationList };
 
 		const result = await this.propertyModel

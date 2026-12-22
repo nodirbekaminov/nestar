@@ -5,6 +5,7 @@ import type { ObjectId } from 'mongoose';
 
 @InputType()
 export class PropertyUpdate {
+	// Frontenddan Kelayotgan ma'lumotlar!
 	@IsNotEmpty()
 	@Field(() => String)
 	_id: ObjectId;
