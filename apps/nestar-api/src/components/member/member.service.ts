@@ -9,11 +9,7 @@ import { AuthService } from '../auth/auth.service';
 import { MemberUpdate } from '../../libs/dto/member/member.update';
 import { ViewService } from '../view/view.service';
 import { StatisticModifier, T } from '../../libs/types/common';
-import { ViewInput } from '../../libs/dto/view/view.input';
-import { View } from '../../libs/dto/view/view';
 import { ViewGroup } from '../../libs/enums/view.enum';
-import { exec } from 'child_process';
-import { Agent } from 'http';
 
 @Injectable()
 export class MemberService {
