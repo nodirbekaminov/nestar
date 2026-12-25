@@ -60,6 +60,8 @@ export class PropertyService {
 			}
 
 			//meLiked
+			const likeInput: LikeInput = { memberId, likeRefId: propertyId, likeGroup: LikeGroup.PROPERTY };
+			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
 
 		// Agentning memberViews statistikasi oshmasligi uchun null uzatamiz.
