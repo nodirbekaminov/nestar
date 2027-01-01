@@ -15,7 +15,7 @@ import { WithoutGuard } from '../auth/guards/without.guard';
 import { GraphQLUpload } from 'graphql-upload';
 import type { FileUpload } from 'graphql-upload';
 import { createWriteStream } from 'fs';
-import { unlink } from 'fs/promises';
+import { mkdir, unlink } from 'fs/promises';
 import { pipeline } from 'stream/promises';
 import { Message } from '../../libs/enums/common.enum';
 
@@ -156,6 +156,7 @@ export class MemberResolver {
 
 		const url = `uploads/${target}/${getSerialForImage(mimetype)}`;
 		try {
+			await mkdir(`uploads/${target}`, { recursive: true });
 			await pipeline(createReadStream(), createWriteStream(url));
 		} catch (err) {
 			console.log('Error, saveImage:', err instanceof Error ? err.message : err);

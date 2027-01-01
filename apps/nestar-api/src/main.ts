@@ -14,7 +14,7 @@ async function bootstrap() {
 	app.enableCors({ origin: true, credentials: true });
 
 	app.use(graphqlUploadExpress({ maxFieldSize: 15000000, maxFileSize: maxImageSize, maxFiles: 10 }));
-	app.use('/uploads', express.static('/uploads'));
+	app.use('/uploads', express.static('./uploads'));
 	app.useWebSocketAdapter(new WsAdapter(app));
 	await app.listen(process.env.PORT_API ?? 3000);
 }
