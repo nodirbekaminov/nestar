@@ -10,14 +10,6 @@ export class MemberUpdate {
 	_id: ObjectId;
 
 	@IsOptional()
-	@Field(() => MemberType, { nullable: true })
-	memberType?: MemberType;
-
-	@IsOptional()
-	@Field(() => MemberStatus, { nullable: true })
-	memberStatus?: MemberStatus;
-
-	@IsOptional()
 	@Field(() => String, { nullable: true })
 	memberPhone?: string;
 
@@ -49,4 +41,16 @@ export class MemberUpdate {
 	memberDesc?: string;
 
 	deletedAt?: Date;
+}
+
+// Faqat ADMIN ishlatadi: memberType va memberStatus ni user o'zi o'zgartira olmaydi
+@InputType()
+export class MemberUpdateByAdmin extends MemberUpdate {
+	@IsOptional()
+	@Field(() => MemberType, { nullable: true })
+	memberType?: MemberType;
+
+	@IsOptional()
+	@Field(() => MemberStatus, { nullable: true })
+	memberStatus?: MemberStatus;
 }

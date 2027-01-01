@@ -17,15 +17,19 @@ export const availableCommentSorts = ['createdAt', 'updatedAt'];
 
 /** IMAGE CONFIGURATION **/
 import { v4 as uuidv4 } from 'uuid';
-import * as path from 'path';
 import { T } from './types/common';
 
-export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
+// Kengaytma client yuborgan filename dan emas, ruxsat etilgan mimetype dan olinadi
+const imageExtensions = new Map<string, string>([
+	['image/png', '.png'],
+	['image/jpg', '.jpg'],
+	['image/jpeg', '.jpg'],
+]);
+export const validMimeTypes = [...imageExtensions.keys()];
+export const validUploadTargets = ['member', 'property', 'article'];
+export const maxImageSize = 15000000; // 15 MB
 
-export const getSerialForImage = (filename: string) => {
-	const ext = path.parse(filename).ext;
-	return uuidv4() + ext;
-};
+export const getSerialForImage = (mimetype: string) => uuidv4() + imageExtensions.get(mimetype);
 
 export const shapeIntoMongoObjectId = (target: any) => {
 	return typeof target === 'string' ? new ObjectId(target) : target;

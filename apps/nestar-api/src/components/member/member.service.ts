@@ -6,7 +6,7 @@ import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../li
 import { MemberStatus, MemberType } from '../../libs/enums/member.enum';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { AuthService } from '../auth/auth.service';
-import { MemberUpdate } from '../../libs/dto/member/member.update';
+import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import { ViewService } from '../view/view.service';
 import { StatisticModifier, T } from '../../libs/types/common';
 import { ViewGroup } from '../../libs/enums/view.enum';
@@ -62,6 +62,8 @@ export class MemberService {
 	}
 
 	public async updateMember(memberId: ObjectId, input: MemberUpdate): Promise<Member> {
+		await this.hashUpdatedPassword(input);
+
 		const result: Member = await this.memberModel
 			.findOneAndUpdate(
 				{
@@ -76,6 +78,11 @@ export class MemberService {
 		result.accessToken = await this.authService.createToken(result);
 
 		return result;
+	}
+
+	private async hashUpdatedPassword(input: MemberUpdate): Promise<void> {
+		if (input.memberPassword) input.memberPassword = await this.authService.hashPassword(input.memberPassword);
+		else delete input.memberPassword; // null kelsa mavjud parol o'chib ketmasin
 	}
 
 	public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
@@ -187,7 +194,9 @@ export class MemberService {
 		return result[0];
 	}
 
-	public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
+	public async updateMemberByAdmin(input: MemberUpdateByAdmin): Promise<Member> {
+		await this.hashUpdatedPassword(input);
+
 		const result: Member = await this.memberModel.findOneAndUpdate({ _id: input._id }, input, { new: true }).exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 		return result;

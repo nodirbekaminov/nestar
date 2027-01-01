@@ -2,19 +2,21 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { MemberService } from './member.service';
 import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
 import { Member, Members } from '../../libs/dto/member/member';
-import { UseGuards } from '@nestjs/common';
+import { BadRequestException, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
 import { MemberType } from '../../libs/enums/member.enum';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
-import { MemberUpdate } from '../../libs/dto/member/member.update';
+import { MemberUpdate, MemberUpdateByAdmin } from '../../libs/dto/member/member.update';
 import type { ObjectId } from 'mongoose';
-import { getSerialForImage, shapeIntoMongoObjectId, validMimeTypes } from '../../libs/config';
+import { getSerialForImage, shapeIntoMongoObjectId, validMimeTypes, validUploadTargets } from '../../libs/config';
 import { WithoutGuard } from '../auth/guards/without.guard';
 import { GraphQLUpload } from 'graphql-upload';
 import type { FileUpload } from 'graphql-upload';
 import { createWriteStream } from 'fs';
+import { unlink } from 'fs/promises';
+import { pipeline } from 'stream/promises';
 import { Message } from '../../libs/enums/common.enum';
 
 @Resolver()
@@ -101,7 +103,7 @@ export class MemberResolver {
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Member)
-	public async updateMemberByAdmin(@Args('input') input: MemberUpdate): Promise<Member> {
+	public async updateMemberByAdmin(@Args('input') input: MemberUpdateByAdmin): Promise<Member> {
 		console.log('Mutation: updateMemberByAdmin');
 		return await this.memberService.updateMemberByAdmin(input);
 	}
@@ -112,28 +114,13 @@ export class MemberResolver {
 	@Mutation((returns) => String)
 	public async imageUploader(
 		@Args({ name: 'file', type: () => GraphQLUpload })
-		{ createReadStream, filename, mimetype }: FileUpload,
+		file: FileUpload,
 		@Args('target') target: String,
 	): Promise<string> {
 		console.log('Mutation: imageUploader');
 
-		if (!filename) throw new Error(Message.UPLOAD_FAILED);
-		const validMime = validMimeTypes.includes(mimetype);
-		if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
-
-		const imageName = getSerialForImage(filename);
-		const url = `uploads/${target}/${imageName}`;
-		const stream = createReadStream();
-
-		const result = await new Promise((resolve, reject) => {
-			stream
-				.pipe(createWriteStream(url))
-				.on('finish', async () => resolve(true))
-				.on('error', () => reject(false));
-		});
-		if (!result) throw new Error(Message.UPLOAD_FAILED);
-
-		return url;
+		this.checkUploadTarget(target);
+		return await this.saveImage(file, target);
 	}
 
 	@UseGuards(AuthGuard)
@@ -145,33 +132,37 @@ export class MemberResolver {
 	): Promise<string[]> {
 		console.log('Mutation: imagesUploader');
 
+		this.checkUploadTarget(target);
 		const uploadedImages: string[] = [];
-		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<Promise<void>> => {
+		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<void> => {
 			try {
-				const { filename, mimetype, encoding, createReadStream } = await img;
-
-				const validMime = validMimeTypes.includes(mimetype);
-				if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
-
-				const imageName = getSerialForImage(filename);
-				const url = `uploads/${target}/${imageName}`;
-				const stream = createReadStream();
-
-				const result = await new Promise((resolve, reject) => {
-					stream
-						.pipe(createWriteStream(url))
-						.on('finish', () => resolve(true))
-						.on('error', () => reject(false));
-				});
-				if (!result) throw new Error(Message.UPLOAD_FAILED);
-
-				uploadedImages[index] = url;
+				uploadedImages[index] = await this.saveImage(await img, target);
 			} catch (err) {
-				console.log('Error, file missing!');
+				console.log('Error, imagesUploader:', err instanceof Error ? err.message : err);
 			}
 		});
 
 		await Promise.all(promisedList);
 		return uploadedImages;
+	}
+
+	private checkUploadTarget(target: String): void {
+		// Ro'yxatdan tashqari target ("../" kabi) uploads dan tashqariga yozishga yo'l ochadi
+		if (!validUploadTargets.includes(`${target}`)) throw new BadRequestException(Message.BAD_REQUEST);
+	}
+
+	private async saveImage({ createReadStream, mimetype }: FileUpload, target: String): Promise<string> {
+		if (!validMimeTypes.includes(mimetype)) throw new BadRequestException(Message.PROVIDE_ALLOWED_FORMAT);
+
+		const url = `uploads/${target}/${getSerialForImage(mimetype)}`;
+		try {
+			await pipeline(createReadStream(), createWriteStream(url));
+		} catch (err) {
+			console.log('Error, saveImage:', err instanceof Error ? err.message : err);
+			await unlink(url).catch((): void => undefined); // yarim yozilgan fayl qolmasin
+			throw new BadRequestException(Message.UPLOAD_FAILED);
+		}
+
+		return url;
 	}
 }

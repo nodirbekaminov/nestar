@@ -20,7 +20,9 @@ export class MemberInput {
 	@Field(() => String)
 	memberPhone: string;
 
+	// ADMIN signup orqali yaratilmaydi
 	@IsOptional()
+	@IsIn([MemberType.USER, MemberType.AGENT])
 	@Field(() => MemberType, { nullable: true })
 	memberType?: MemberType;
 
