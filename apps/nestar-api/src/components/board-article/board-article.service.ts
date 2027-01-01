@@ -74,7 +74,7 @@ export class BoardArticleService {
 			targetBoardArticle.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
 
-		targetBoardArticle.memberData = await this.memberService.getMember(null, targetBoardArticle.memberId);
+		targetBoardArticle.memberData = await this.memberService.getOwnerData(targetBoardArticle.memberId);
 
 		return targetBoardArticle;
 	}

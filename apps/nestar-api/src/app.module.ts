@@ -19,9 +19,10 @@ import { SocketModule } from './socket/socket.module';
 			uploads: false,
 			autoSchemaFile: true,
 			formatError: (error: T) => {
+				// Nest HttpException tafsilotlari originalError da keladi, ValidationPipe da message array bo'ladi
+				const message = error?.extensions?.originalError?.message || error?.message;
 				const grapghQLFormattedError = {
-					message:
-						error?.extensions?.exception?.response?.message || error?.extensions?.response?.message || error?.message,
+					message: Array.isArray(message) ? message.join(', ') : message,
 					extensions: {
 						code: error?.extensions?.code, // extensions ichiga joylashtirmasa postmanda code ni qaytarmadi faqat messageni qaytardi
 					},

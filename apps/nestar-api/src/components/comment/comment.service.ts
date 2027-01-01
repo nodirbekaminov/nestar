@@ -23,6 +23,7 @@ export class CommentService {
 
 	public async createComment(memberId: ObjectId, input: CommentInput): Promise<Comment> {
 		input.memberId = memberId;
+		await this.checkCommentTarget(input);
 		let result = null;
 
 		try {
@@ -31,31 +32,9 @@ export class CommentService {
 			console.log('Error, Service-model:', err instanceof Error ? err.message : err);
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
-		switch (input.commentGroup) {
-			case CommentGroup.PROPERTY:
-				await this.propertyService.propertyStatsEditor({
-					_id: input.commentRefId,
-					targetKey: 'propertyComments',
-					modifier: 1,
-				});
-				break;
-			case CommentGroup.ARTICLE:
-				await this.boardArticleService.boardArticleStatsEditor({
-					_id: input.commentRefId,
-					targetKey: 'articleComments',
-					modifier: 1,
-				});
-				break;
-			case CommentGroup.MEMBER:
-				await this.memberService.memberStatsEditor({
-					_id: input.commentRefId,
-					targetKey: 'memberComments',
-					modifier: 1,
-				});
-				break;
-		}
-
 		if (!result) throw new InternalServerErrorException(Message.CREATE_FAILED);
+
+		await this.commentStatsEditor(result, 1);
 		return result;
 	}
 
@@ -71,6 +50,9 @@ export class CommentService {
 			{ new: true },
 		);
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+
+		// Filter faqat ACTIVE commentni topadi, shuning uchun hisob faqat 1 marta kamayadi
+		if (result.commentStatus === CommentStatus.DELETE) await this.commentStatsEditor(result, -1);
 		return result;
 	}
 
@@ -107,6 +89,40 @@ export class CommentService {
 	public async removeCommentByAdmin(input: ObjectId): Promise<Comment> {
 		const result = await this.commentModel.findByIdAndDelete(input);
 		if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
+
+		// DELETE statusdagi comment uchun hisob avvalroq kamaytirilgan
+		if (result.commentStatus === CommentStatus.ACTIVE) await this.commentStatsEditor(result, -1);
 		return result;
+	}
+
+	// Target mavjud bo'lmasa, get metodlari NO_DATA_FOUND xatosini beradi
+	private async checkCommentTarget(input: CommentInput): Promise<void> {
+		const { commentGroup, commentRefId } = input;
+		switch (commentGroup) {
+			case CommentGroup.PROPERTY:
+				await this.propertyService.getProperty(null, commentRefId);
+				break;
+			case CommentGroup.ARTICLE:
+				await this.boardArticleService.getBoardArticle(null, commentRefId);
+				break;
+			case CommentGroup.MEMBER:
+				await this.memberService.getMember(null, commentRefId);
+				break;
+		}
+	}
+
+	private async commentStatsEditor(comment: Comment, modifier: number): Promise<void> {
+		const { commentGroup, commentRefId: _id } = comment;
+		switch (commentGroup) {
+			case CommentGroup.PROPERTY:
+				await this.propertyService.propertyStatsEditor({ _id, targetKey: 'propertyComments', modifier });
+				break;
+			case CommentGroup.ARTICLE:
+				await this.boardArticleService.boardArticleStatsEditor({ _id, targetKey: 'articleComments', modifier });
+				break;
+			case CommentGroup.MEMBER:
+				await this.memberService.memberStatsEditor({ _id, targetKey: 'memberComments', modifier });
+				break;
+		}
 	}
 }

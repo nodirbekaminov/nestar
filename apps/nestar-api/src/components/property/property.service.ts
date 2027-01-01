@@ -65,9 +65,8 @@ export class PropertyService {
 			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
 
-		// Agentning memberViews statistikasi oshmasligi uchun null uzatamiz.
-		// Faqat propertyViews oshishi kerak.
-		targetProperty.memberData = await this.memberService.getMember(null, targetProperty.memberId);
+		// Agentning memberViews statistikasi oshmaydi, faqat propertyViews oshishi kerak.
+		targetProperty.memberData = await this.memberService.getOwnerData(targetProperty.memberId);
 		return targetProperty;
 	}
 
@@ -289,27 +288,32 @@ export class PropertyService {
 	public async updatePropertyByAdmin(input: PropertyUpdate): Promise<Property> {
 		const { propertyStatus } = input;
 
-		const search: T = {
-			_id: input._id,
-			propertyStatus: PropertyStatus.ACTIVE,
-		};
-
-		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
-		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
-
-		const result = await this.propertyModel
-			.findOneAndUpdate(search, input, {
-				new: true,
-			})
+		const target = await this.propertyModel
+			.findOne({ _id: input._id, propertyStatus: { $in: [PropertyStatus.ACTIVE, PropertyStatus.SOLD] } })
 			.exec();
+		if (!target) throw new InternalServerErrorException(Message.UPDATE_FAILED);
+		const prevStatus = target.propertyStatus;
 
+		if (propertyStatus && propertyStatus !== prevStatus) {
+			if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
+			else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
+			else input.soldAt = null; // SOLD dan ACTIVE ga qaytdi
+		}
+
+		// prevStatus filterda: parallel so'rov statusni o'zgartirgan bo'lsa, hisob 2 marta o'zgarmaydi
+		const result = await this.propertyModel
+			.findOneAndUpdate({ _id: input._id, propertyStatus: prevStatus }, input, { new: true })
+			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
-		if (input.soldAt || input.deletedAt) {
+		// memberProperties faqat ACTIVE propertylarni sanaydi
+		const modifier =
+			Number(result.propertyStatus === PropertyStatus.ACTIVE) - Number(prevStatus === PropertyStatus.ACTIVE);
+		if (modifier) {
 			await this.memberService.memberStatsEditor({
 				_id: result.memberId,
 				targetKey: 'memberProperties',
-				modifier: -1,
+				modifier: modifier,
 			});
 		}
 

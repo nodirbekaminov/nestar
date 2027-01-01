@@ -112,6 +112,14 @@ export class MemberService {
 		return targetMember;
 	}
 
+	// Egasi o'chirilgan bo'lsa xato emas, null qaytaradi: property yoki article baribir ochilishi kerak
+	public async getOwnerData(memberId: ObjectId): Promise<Member | null> {
+		return await this.memberModel
+			.findOne({ _id: memberId, memberStatus: { $in: [MemberStatus.ACTIVE, MemberStatus.BLOCK] } })
+			.lean<Member>()
+			.exec();
+	}
+
 	private async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
 		const result = await this.followModel.findOne({ followingId: followingId, followerId: followerId }).exec();
 		return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];

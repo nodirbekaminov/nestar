@@ -1,5 +1,5 @@
 import { Field, InputType, Int } from '@nestjs/graphql';
-import { IsIn, IsInt, IsNotEmpty, IsOptional, Length, Min } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsPositive, Length, Min } from 'class-validator';
 import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
 import type { ObjectId } from 'mongoose';
 import { availableOptions, availablePropertySorts } from '../../config';
@@ -11,7 +11,9 @@ export class PropertyInput {
 	@Field(() => PropertyType)
 	propertyType: PropertyType;
 
+	// Yangi property faqat ACTIVE bo'lib yaratiladi
 	@IsNotEmpty()
+	@IsIn([PropertyStatus.ACTIVE])
 	@Field(() => PropertyStatus)
 	propertyStatus: PropertyStatus;
 
@@ -30,10 +32,12 @@ export class PropertyInput {
 	propertyTitle: string;
 
 	@IsNotEmpty()
+	@Min(0)
 	@Field(() => Number)
 	propertyPrice: number;
 
 	@IsNotEmpty()
+	@IsPositive()
 	@Field(() => Number)
 	propertySquare: number;
 
